@@ -4,6 +4,7 @@ from app.controllers import review_controller
 review_bp = Blueprint("reviews", __name__)
 
 @review_bp.route("/products/<int:product_id>/reviews", methods=["GET"])
+@review_bp.route("/reviews/product/<int:product_id>", methods=["GET"])
 def get_reviews(product_id):
     return review_controller.get_reviews(product_id)
 

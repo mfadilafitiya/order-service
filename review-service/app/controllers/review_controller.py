@@ -12,7 +12,7 @@ from app.services import review_service
 def get_reviews(product_id):
     try:
         data = review_service.get_reviews_for_product(product_id)
-        return jsonify(data), 200
+        return jsonify({"message": "Berhasil mengambil review", "data": data, **data}), 200
     except ProductNotFoundError as err:
         return jsonify({"error": str(err)}), 404
     except ProductServiceUnavailableError as err:
