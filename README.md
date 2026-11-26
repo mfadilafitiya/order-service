@@ -6,7 +6,7 @@
 > **NIM:** [Silakan isi NIM Anda]  
 > **Tech Stack Utama:** Laravel 11 (PHP 8.3), MySQL 8.0, Docker & Docker Compose
 
----
+-
 
 ## Daftar Isi
 1. [Ringkasan Proyek & Studi Kasus](#1-ringkasan-proyek--studi-kasus)
