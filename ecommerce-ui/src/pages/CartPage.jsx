@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getCartDetail } from '../api/aggregate'
 import { clearCart, removeCartItem, updateCartItem } from '../api/cartApi'
+import { createOrder, payOrder } from '../api/orderApi'
 import AsyncView from '../components/AsyncView'
 import { useAsync } from '../hooks/useAsync'
 import { describeError, formatRupiah } from '../utils/format'
@@ -37,6 +38,9 @@ export default function CartPage({ userId }) {
   )
   const [actionError, setActionError] = useState(null)
   const [checkoutNotice, setCheckoutNotice] = useState(null)
+  const [orderData, setOrderData] = useState(null)
+  const [isProcessingOrder, setIsProcessingOrder] = useState(false)
+  const [isProcessingPayment, setIsProcessingPayment] = useState(false)
 
   // Menjalankan aksi ke cart-service, lalu memuat ulang keranjang kalau berhasil.
   async function run(action) {
@@ -50,10 +54,41 @@ export default function CartPage({ userId }) {
     }
   }
 
-  function handleCheckout() {
-    setCheckoutNotice(
-      `Pesanan untuk User ${userId} siap diproses! Integrasikan dengan order-service di port 3003 untuk checkout lengkap. 🚀`,
-    )
+  async function handleCheckout() {
+    setIsProcessingOrder(true)
+    setActionError(null)
+    setCheckoutNotice(null)
+    try {
+      const res = await createOrder(userId)
+      const order = res?.data || res
+      setOrderData(order)
+      setCheckoutNotice(
+        `Pesanan #${order.id} berhasil dibuat! Total: ${formatRupiah(order.total_amount || data?.totalPrice || 0)}. Silakan lakukan pembayaran.`,
+      )
+      reload()
+    } catch (err) {
+      setActionError(err)
+    } finally {
+      setIsProcessingOrder(false)
+    }
+  }
+
+  async function handlePayOrder() {
+    if (!orderData) return
+    setIsProcessingPayment(true)
+    setActionError(null)
+    try {
+      const res = await payOrder(orderData.id)
+      const updatedOrder = res?.data || res
+      setOrderData(updatedOrder)
+      setCheckoutNotice(
+        `Pembayaran untuk Pesanan #${updatedOrder.id} BERHASIL diverifikasi! Status: LUNAS.`,
+      )
+    } catch (err) {
+      setActionError(err)
+    } finally {
+      setIsProcessingPayment(false)
+    }
   }
 
   const totalQuantity =
@@ -106,6 +141,73 @@ export default function CartPage({ userId }) {
         <div className="alert alert-success">
           <span>⚡</span>
           <p style={{ margin: 0 }}>{checkoutNotice}</p>
+        </div>
+      )}
+
+      {orderData && (
+        <div
+          className="card"
+          style={{
+            marginBottom: '1.5rem',
+            background: 'var(--card-bg)',
+            border: 'var(--border-w) solid var(--ink)',
+            boxShadow: 'var(--shadow-md)',
+            padding: '1.25rem',
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '0.5rem',
+              marginBottom: '0.75rem',
+            }}
+          >
+            <h3 style={{ margin: 0 }}>📦 Detail Pesanan #{orderData.id}</h3>
+            <span
+              className="badge-tag"
+              style={{
+                background:
+                  orderData.status === 'paid'
+                    ? 'var(--neo-green)'
+                    : 'var(--neo-yellow)',
+                fontWeight: 800,
+              }}
+            >
+              STATUS: {String(orderData.status || 'pending').toUpperCase()}
+            </span>
+          </div>
+
+          <p style={{ margin: '0 0 0.5rem', fontWeight: 600 }}>
+            Total Pembayaran:{' '}
+            <strong>{formatRupiah(orderData.total_amount || 0)}</strong>
+          </p>
+
+          {orderData.status !== 'paid' ? (
+            <button
+              type="button"
+              className="btn btn-green"
+              style={{ marginTop: '0.5rem' }}
+              onClick={handlePayOrder}
+              disabled={isProcessingPayment}
+            >
+              {isProcessingPayment
+                ? 'Memproses Pembayaran...'
+                : '💳 Bayar Sekarang (Simulasi Payment)'}
+            </button>
+          ) : (
+            <p
+              style={{
+                margin: '0.5rem 0 0',
+                color: '#166534',
+                fontWeight: 800,
+              }}
+            >
+              ✅ Pesanan ini telah LUNAS dibayar melalui Gateway.
+            </p>
+          )}
         </div>
       )}
 
@@ -308,8 +410,9 @@ export default function CartPage({ userId }) {
                 className="btn btn-green"
                 style={{ width: '100%', padding: '0.85rem', fontSize: '1.1rem', marginBottom: '0.75rem' }}
                 onClick={handleCheckout}
+                disabled={isProcessingOrder}
               >
-                ⚡ Checkout Sekarang
+                {isProcessingOrder ? 'Sedang Memproses...' : '⚡ Checkout Sekarang'}
               </button>
 
               <button
