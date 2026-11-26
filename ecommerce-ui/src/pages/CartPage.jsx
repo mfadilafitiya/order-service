@@ -170,7 +170,7 @@ export default function CartPage({ userId }) {
               className="badge-tag"
               style={{
                 background:
-                  orderData.status === 'paid'
+                  String(orderData.status || '').toLowerCase() === 'paid'
                     ? 'var(--neo-green)'
                     : 'var(--neo-yellow)',
                 fontWeight: 800,
@@ -185,7 +185,7 @@ export default function CartPage({ userId }) {
             <strong>{formatRupiah(orderData.total_amount || 0)}</strong>
           </p>
 
-          {orderData.status !== 'paid' ? (
+          {String(orderData.status || '').toLowerCase() !== 'paid' ? (
             <button
               type="button"
               className="btn btn-green"
