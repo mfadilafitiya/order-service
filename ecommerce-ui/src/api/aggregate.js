@@ -26,8 +26,6 @@ export async function getProductDetail(productId) {
   }
 }
 
-// Isi keranjang beserta nama dan harga tiap produk.
-// Cart-service hanya menyimpan product_id, jadi detail produk diambil satu per satu.
 export async function getCartDetail(userId) {
   const cart = await getCart(userId)
   const items = await Promise.all(
