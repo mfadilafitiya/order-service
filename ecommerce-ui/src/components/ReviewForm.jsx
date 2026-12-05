@@ -1,10 +1,14 @@
 // src/components/ReviewForm.jsx
 // Formulir untuk menulis review dengan CSS biasa & gaya Neo-Brutalism.
 import { useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import { createReview } from '../api/reviewApi'
+import { useAuth } from '../auth/AuthContext'
 import { describeError } from '../utils/format'
 
-export default function ReviewForm({ productId, userId, onCreated }) {
+export default function ReviewForm({ productId, onCreated }) {
+  const { user } = useAuth()
+  const location = useLocation()
   const [rating, setRating] = useState(5)
   const [comment, setComment] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -18,7 +22,7 @@ export default function ReviewForm({ productId, userId, onCreated }) {
     setSuccessMsg(null)
 
     try {
-      await createReview({ productId, userId, rating, comment })
+      await createReview({ productId, userId: user.id, rating, comment })
       setComment('')
       setSuccessMsg('Ulasan berhasil dikirim!')
       if (onCreated) {
@@ -32,6 +36,30 @@ export default function ReviewForm({ productId, userId, onCreated }) {
     }
   }
 
+  // Review hanya bisa ditulis oleh user yang sudah login.
+  if (!user) {
+    return (
+      <div className="review-form-card">
+        <div className="review-form-header">
+          <span className="badge-tag" style={{ background: 'var(--neo-purple)', color: '#fff' }}>
+            ✍️ TULIS ULASAN
+          </span>
+        </div>
+        <p className="muted" style={{ margin: '0 0 1.25rem', lineHeight: 1.5 }}>
+          Silakan masuk terlebih dahulu untuk memberikan rating dan ulasan produk ini.
+        </p>
+        <Link
+          to="/login"
+          state={{ from: location.pathname }}
+          className="btn btn-primary"
+          style={{ width: '100%' }}
+        >
+          🔐 Masuk untuk menulis review
+        </Link>
+      </div>
+    )
+  }
+
   return (
     <div className="review-form-card">
       <div className="review-form-header">
@@ -41,9 +69,9 @@ export default function ReviewForm({ productId, userId, onCreated }) {
       </div>
 
       <p style={{ margin: '0 0 1rem', fontWeight: 800, fontSize: '0.95rem' }}>
-        Review sebagai{' '}
+        Tulis review sebagai{' '}
         <span className="badge-tag" style={{ background: 'var(--neo-yellow)' }}>
-          User {userId}
+          {user.name}
         </span>
       </p>
 

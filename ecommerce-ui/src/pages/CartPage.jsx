@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom'
 import { getCartDetail } from '../api/aggregate'
 import { clearCart, removeCartItem, updateCartItem } from '../api/cartApi'
 import { createOrder, payOrder } from '../api/orderApi'
+import { useAuth } from '../auth/AuthContext'
 import AsyncView from '../components/AsyncView'
 import { useAsync } from '../hooks/useAsync'
 import { describeError, formatRupiah } from '../utils/format'
@@ -31,7 +32,9 @@ function getImageSrc(image) {
   return `data:image/jpeg;base64,${image}`
 }
 
-export default function CartPage({ userId }) {
+export default function CartPage() {
+  const { user } = useAuth()
+  const userId = user.id // halaman ini hanya bisa dibuka setelah login (lihat RequireAuth)
   const { loading, data, error, reload } = useAsync(
     () => getCartDetail(userId),
     [userId],
@@ -120,7 +123,7 @@ export default function CartPage({ userId }) {
               className="badge-tag"
               style={{ background: 'var(--neo-yellow)' }}
             >
-              User {userId}
+              {user.name}
             </span>
           </p>
         </div>

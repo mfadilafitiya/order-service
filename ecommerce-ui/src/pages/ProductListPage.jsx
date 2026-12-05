@@ -1,12 +1,26 @@
 // src/pages/ProductListPage.jsx
 // Halaman daftar produk: data produk dari product-service, rating dari review-service (CSS biasa).
+import { useState } from 'react'
 import { getProductsWithRating } from '../api/aggregate'
+import { createProduct } from '../api/productApi'
+import { useAuth } from '../auth/AuthContext'
 import AsyncView from '../components/AsyncView'
 import ProductCard from '../components/ProductCard'
+import ProductForm from '../components/ProductForm'
 import { useAsync } from '../hooks/useAsync'
 
 export default function ProductListPage() {
+  const { user } = useAuth()
   const { loading, data, error, reload } = useAsync(getProductsWithRating)
+  const [showAddForm, setShowAddForm] = useState(false)
+  const [notice, setNotice] = useState(null)
+
+  async function handleCreateProduct(payload) {
+    const created = await createProduct(payload)
+    setShowAddForm(false)
+    setNotice(`Produk "${created.name}" berhasil ditambahkan!`)
+    reload()
+  }
 
   return (
     <section>
@@ -29,18 +43,46 @@ export default function ProductListPage() {
               color: 'var(--muted)',
             }}
           >
-            Pilihan perangkat & aksesoris terbaik dari database kami.
+            Pilihan perangkat &amp; aksesoris terbaik dari database kami.
           </p>
         </div>
-        <button
-          type="button"
-          className="btn btn-white"
-          onClick={reload}
-          title="Segarkan data"
-        >
-          🔄 Refresh
-        </button>
+        <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+          {user?.role === 'admin' && (
+            <button
+              type="button"
+              className="btn btn-green"
+              onClick={() => {
+                setShowAddForm((prev) => !prev)
+                setNotice(null)
+              }}
+            >
+              {showAddForm ? '✖ Tutup Form' : '➕ Tambah Produk'}
+            </button>
+          )}
+          <button
+            type="button"
+            className="btn btn-white"
+            onClick={reload}
+            title="Segarkan data"
+          >
+            🔄 Refresh
+          </button>
+        </div>
       </div>
+
+      {notice && (
+        <div className="alert alert-success">
+          <span>✅</span>
+          <p style={{ margin: 0 }}>{notice}</p>
+        </div>
+      )}
+
+      {user?.role === 'admin' && showAddForm && (
+        <ProductForm
+          onSubmit={handleCreateProduct}
+          onCancel={() => setShowAddForm(false)}
+        />
+      )}
 
       <AsyncView loading={loading} error={error} onRetry={reload}>
         {data && (

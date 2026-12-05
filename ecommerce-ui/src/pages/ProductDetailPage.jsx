@@ -1,10 +1,13 @@
 // src/pages/ProductDetailPage.jsx
 // Halaman detail: informasi produk, tombol masuk keranjang, dan ulasan Neo-Brutalism (CSS biasa).
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { getProductDetail } from '../api/aggregate'
 import { addToCart } from '../api/cartApi'
+import { deleteProduct, updateProduct } from '../api/productApi'
+import { useAuth } from '../auth/AuthContext'
 import AsyncView from '../components/AsyncView'
+import ProductForm from '../components/ProductForm'
 import ReviewForm from '../components/ReviewForm'
 import StarRating from '../components/StarRating'
 import { useAsync } from '../hooks/useAsync'
@@ -32,8 +35,11 @@ function getImageSrc(image) {
   return `data:image/jpeg;base64,${image}`
 }
 
-export default function ProductDetailPage({ userId }) {
+export default function ProductDetailPage() {
   const { id } = useParams() // nilai :id dari alamat /products/:id
+  const { user } = useAuth()
+  const navigate = useNavigate()
+  const location = useLocation()
   const { loading, data, error, reload } = useAsync(
     () => getProductDetail(id),
     [id],
@@ -42,15 +48,41 @@ export default function ProductDetailPage({ userId }) {
   // Jumlah disimpan sebagai teks, supaya kolomnya bisa dikosongkan saat mengetik.
   const [quantity, setQuantity] = useState('1')
   const [cartMessage, setCartMessage] = useState(null)
+  const [isEditing, setIsEditing] = useState(false)
 
   async function handleAddToCart() {
+    // Belum login: arahkan ke halaman login, lalu kembali ke produk ini.
+    if (!user) {
+      navigate('/login', { state: { from: location.pathname } })
+      return
+    }
+
     const amount = Math.max(1, Number(quantity) || 1)
     try {
-      await addToCart(userId, Number(id), amount)
+      await addToCart(user.id, Number(id), amount)
       setCartMessage({
         type: 'success',
         text: 'Produk berhasil masuk ke keranjang! 🎉',
       })
+    } catch (err) {
+      setCartMessage({ type: 'error', text: describeError(err) })
+    }
+  }
+
+  async function handleUpdate(payload) {
+    await updateProduct(id, payload)
+    setIsEditing(false)
+    setCartMessage({
+      type: 'success',
+      text: 'Data produk berhasil diperbarui! ✨',
+    })
+    reload()
+  }
+
+  async function handleDelete() {
+    try {
+      await deleteProduct(id)
+      navigate('/')
     } catch (err) {
       setCartMessage({ type: 'error', text: describeError(err) })
     }
@@ -173,6 +205,27 @@ export default function ProductDetailPage({ userId }) {
                   >
                     🛒 Masukkan ke keranjang
                   </button>
+
+                  {user?.role === 'admin' && (
+                    <>
+                      <button
+                        type="button"
+                        className="btn"
+                        style={{ fontSize: '1.05rem', padding: '0.75rem 1.4rem' }}
+                        onClick={() => setIsEditing((prev) => !prev)}
+                      >
+                        {isEditing ? '✖ Batal Ubah' : '✏️ Ubah produk'}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-danger"
+                        style={{ fontSize: '1.05rem', padding: '0.75rem 1.4rem' }}
+                        onClick={handleDelete}
+                      >
+                        🗑️ Hapus produk
+                      </button>
+                    </>
+                  )}
                 </div>
 
                 {cartMessage && (
@@ -184,12 +237,21 @@ export default function ProductDetailPage({ userId }) {
               </div>
             </div>
 
+            {user?.role === 'admin' && isEditing && (
+              <div style={{ marginTop: '1.5rem' }}>
+                <ProductForm
+                  initialData={data.product}
+                  onSubmit={handleUpdate}
+                  onCancel={() => setIsEditing(false)}
+                />
+              </div>
+            )}
+
             {/* Bagian Ulasan: Tata Letak 2 Kolom (Kiri: Form, Kanan: Feed Review) */}
             <div className="reviews-section-wrapper">
               {/* Kolom 1: Form Tulis Ulasan */}
               <ReviewForm
                 productId={Number(id)}
-                userId={userId}
                 onCreated={reload}
               />
 
