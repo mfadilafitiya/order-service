@@ -86,11 +86,22 @@ export default function ProductListPage() {
 
       <AsyncView loading={loading} error={error} onRetry={reload}>
         {data && (
-          <div className="grid">
-            {data.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
+          <>
+            {data.meta?.stale && (
+              <div className="alert alert-info">
+                <span>ℹ️</span>
+                <p style={{ margin: 0 }}>
+                  Daftar produk ditampilkan dari data terakhir yang tersimpan. Stok dan harga
+                  mungkin belum yang terbaru.
+                </p>
+              </div>
+            )}
+            <div className="grid">
+              {data.products.map((product) => (
+                <ProductCard key={product.id} product={product} />
+              ))}
+            </div>
+          </>
         )}
       </AsyncView>
     </section>

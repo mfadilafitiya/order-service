@@ -72,7 +72,7 @@ export default function ProductCard({ product }) {
               />
             ) : (
               <span className="stars" style={{ background: '#f4f4f5', color: 'var(--muted)' }}>
-                Belum ada rating
+                Rating tidak tersedia
               </span>
             )}
           </div>

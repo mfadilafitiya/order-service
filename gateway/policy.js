@@ -5,15 +5,22 @@ const READ = ['GET']
 const WRITE = ['POST', 'PUT', 'PATCH', 'DELETE']
 const ALL = [...READ, ...WRITE]
 
-
+// Aturan akses. Dibaca dari atas ke bawah, aturan pertama yang cocok dipakai.
+//   access: 'public' = siapa saja, 'login' = harus login, 'admin' = harus admin
+//   ownerInPath / ownerInBody = user_id di request harus sama dengan user yang login
 const rules = [
+  // Siapa saja boleh membaca katalog dan review
   { methods: READ, path: /^\/products(\/\d+)?$/, access: 'public' },
   { methods: READ, path: /^\/reviews\/product\/\d+$/, access: 'public' },
+  { methods: READ, path: /^\/catalog$/, access: 'public' },
+
+  // Keadaan circuit breaker khusus admin
+  { methods: READ, path: /^\/health\/circuits$/, access: 'admin' },
 
   // Mengubah produk khusus admin
   { methods: WRITE, path: /^\/products(\/\d+)?$/, access: 'admin' },
 
-
+  // Harus login, dan datanya harus milik sendiri
   { methods: ['POST'], path: /^\/reviews$/, access: 'login', ownerInBody: 'user_id' },
   { methods: ['POST'], path: /^\/carts$/, access: 'login', ownerInBody: 'user_id' },
   { methods: ALL, path: /^\/carts\/(\d+)$/, access: 'login', ownerInPath: 1 },
