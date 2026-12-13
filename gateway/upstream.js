@@ -68,7 +68,7 @@ export function createUpstream(key) {
   function get(path, { headers, budgetMs = config.budgetMs } = {}) {
     return retry(
       ({ remainingMs }) => {
-        // Satu percobaan tidak boleh melewati sisa anggaran total.
+ 
         const timeoutMs = Math.min(config.upstreamTimeoutMs, remainingMs)
         return breaker.execute(() => attempt(name, url + path, timeoutMs, headers))
       },
