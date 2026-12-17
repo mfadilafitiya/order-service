@@ -3,6 +3,7 @@ import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 from app.exceptions import ProductServiceUnavailableError
+from app.observability import propagation_headers
 
 # Satu sesi dipakai bersama, supaya koneksi bisa dipakai ulang.
 # total=1 berarti satu pengulangan, jadi paling banyak dua percobaan.
@@ -26,7 +27,11 @@ TIMEOUT_SECONDS = 1
 def product_exists(product_id):
     base_url = os.getenv("PRODUCT_SERVICE_URL", "http://localhost:3000")
     try:
-        response = session.get(f"{base_url}/products/{product_id}", timeout=TIMEOUT_SECONDS)
+        response = session.get(
+            f"{base_url}/products/{product_id}",
+            headers=propagation_headers(),
+            timeout=TIMEOUT_SECONDS,
+        )
     except requests.RequestException as error:
         raise ProductServiceUnavailableError("Product service tidak dapat dihubungi", cause=error) from error
 

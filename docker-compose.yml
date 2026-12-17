@@ -10,6 +10,7 @@ services:
       - DB_USER=appuser
       - DB_PASSWORD=apppassword
       - DB_NAME=productdb
+      - LOG_LEVEL=info
     networks:
       default:
         aliases:
@@ -47,6 +48,9 @@ services:
       - DB_NAME=cartdb
       - PRODUCT_SERVICE_URL=http://product-services:3000
       - APP_ENV=docker
+      - LOG_CHANNEL=stderr
+      - LOG_STDERR_FORMATTER='\Monolog\Formatter\JsonFormatter'
+      - LOG_LEVEL=info
     depends_on:
       cart-db:
         condition: service_healthy
@@ -78,6 +82,7 @@ services:
       - MONGO_URI=mongodb://appuser:apppassword@review-db:27017/?authSource=admin
       - MONGO_DB_NAME=reviewdb
       - PRODUCT_SERVICE_URL=http://product-services:3000
+      - LOG_LEVEL=info
     depends_on:
       review-db:
         condition: service_healthy
@@ -112,6 +117,9 @@ services:
       - APP_ENV=docker
       - APP_DEBUG=true
       - APP_KEY=base64:tYMCwlIhYZlv7qT7bt7TK8F5QeOfzM0b8D9w8sIql6I=
+      - LOG_CHANNEL=stderr
+      - LOG_STDERR_FORMATTER='\Monolog\Formatter\JsonFormatter'
+      - LOG_LEVEL=info
     depends_on:
       order-db:
         condition: service_healthy
@@ -147,6 +155,7 @@ services:
       REVIEW_URL: http://review-service:3002
       ORDER_URL: http://order-service:3000
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET belum diisi di file .env}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
     depends_on:
       - product-services
       - cart-service

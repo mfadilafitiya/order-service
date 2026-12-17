@@ -17,15 +17,19 @@ class ProductService
     public function getProduct(int $productId): ?array
     {
         try {
-            $response = Http::baseUrl(config('services.produk.url'))
+            $requestId = request()?->attributes->get('request_id');
+            $http = Http::baseUrl(config('services.produk.url'))
                 ->timeout(1)
                 ->retry(
                     2,
                     fn (int $attempt, Exception $exception) => random_int(0, $attempt * 100),
                     fn (Throwable $exception) => $this->shouldRetry($exception),
                     throw: false,
-                )
-                ->get("/products/{$productId}");
+                );
+            if ($requestId) {
+                $http = $http->withHeaders(['X-Request-Id' => $requestId]);
+            }
+            $response = $http->get("/products/{$productId}");
         } catch (ConnectionException $exception) {
             Log::error('Gagal menghubungi product-service', [
                 'product_id' => $productId,

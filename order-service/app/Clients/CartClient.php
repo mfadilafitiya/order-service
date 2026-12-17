@@ -24,15 +24,19 @@ class CartClient
     public function getCart(int $userId): array
     {
         try {
-            $response = Http::baseUrl($this->baseUrl)
+            $requestId = request()?->attributes->get('request_id');
+            $http = Http::baseUrl($this->baseUrl)
                 ->timeout(1)
                 ->retry(
                     2,
                     fn (int $attempt, Exception $exception) => random_int(0, $attempt * 100),
                     fn (Throwable $exception) => $this->shouldRetry($exception),
                     throw: false,
-                )
-                ->get("/carts/{$userId}");
+                );
+            if ($requestId) {
+                $http = $http->withHeaders(['X-Request-Id' => $requestId]);
+            }
+            $response = $http->get("/carts/{$userId}");
 
             if ($response->successful()) {
                 return $response->json('data') ?? [];
@@ -60,7 +64,12 @@ class CartClient
     public function clearCart(int $userId): bool
     {
         try {
-            $response = Http::timeout(1)->delete("{$this->baseUrl}/carts/{$userId}");
+            $requestId = request()?->attributes->get('request_id');
+            $http = Http::timeout(1);
+            if ($requestId) {
+                $http = $http->withHeaders(['X-Request-Id' => $requestId]);
+            }
+            $response = $http->delete("{$this->baseUrl}/carts/{$userId}");
             return $response->successful();
         } catch (Throwable $e) {
             Log::warning("Gagal memanggil endpoint clear cart untuk user {$userId}: " . $e->getMessage());

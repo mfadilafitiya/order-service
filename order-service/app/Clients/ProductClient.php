@@ -24,15 +24,19 @@ class ProductClient
     public function getProduct(int $productId): ?array
     {
         try {
-            $response = Http::baseUrl($this->baseUrl)
+            $requestId = request()?->attributes->get('request_id');
+            $http = Http::baseUrl($this->baseUrl)
                 ->timeout(1)
                 ->retry(
                     2,
                     fn (int $attempt, Exception $exception) => random_int(0, $attempt * 100),
                     fn (Throwable $exception) => $this->shouldRetry($exception),
                     throw: false,
-                )
-                ->get("/products/{$productId}");
+                );
+            if ($requestId) {
+                $http = $http->withHeaders(['X-Request-Id' => $requestId]);
+            }
+            $response = $http->get("/products/{$productId}");
 
             if ($response->status() === 404) {
                 return null;

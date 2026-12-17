@@ -3,5 +3,6 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci --omit=dev
 COPY *.js ./
+COPY tools ./tools
 EXPOSE 8080
 CMD ["node", "index.js"]

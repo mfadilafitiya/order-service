@@ -6,6 +6,7 @@ import logging
 from dotenv import load_dotenv
 from flask import Flask, jsonify
 from flask_cors import CORS
+from app import observability
 from app.database import init_db
 from app.routes.review_routes import review_bp
 
@@ -13,8 +14,8 @@ def create_app():
     # .env dibaca lebih dulu supaya FLASK_DEBUG sudah terbaca saat Flask dibuat.
     load_dotenv()
     app = Flask(__name__)
-    CORS(app)  # izinkan browser dari origin lain (misalnya frontend React) memanggil API ini
-    app.logger.setLevel(logging.INFO)
+    CORS(app, expose_headers=["X-Request-Id"])  # izinkan browser dari origin lain (misalnya frontend React) memanggil API ini
+    observability.install(app, "review-service")
 
     init_db()
     app.register_blueprint(review_bp)

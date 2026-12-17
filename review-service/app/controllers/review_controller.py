@@ -1,4 +1,4 @@
-from flask import jsonify, request
+from flask import current_app, jsonify, request
 
 from app.exceptions import (
     DuplicateReviewError,
@@ -16,6 +16,7 @@ def get_reviews(product_id):
     except ProductNotFoundError as err:
         return jsonify({"error": str(err)}), 404
     except ProductServiceUnavailableError as err:
+        current_app.logger.warning("product-service tidak tersedia saat mengambil review", extra={"fields": {"productId": product_id, "err": str(err)}})
         return jsonify({"error": str(err), "details": str(err.cause) if err.cause else None}), 503
 
 
@@ -39,6 +40,7 @@ def create_review():
     except DuplicateReviewError as err:
         return jsonify({"error": str(err)}), 409
     except ProductServiceUnavailableError as err:
+        current_app.logger.warning("product-service tidak tersedia saat membuat review", extra={"fields": {"err": str(err)}})
         return jsonify({"error": str(err), "details": str(err.cause) if err.cause else None}), 503
 
 def update_review(review_id):
